@@ -1,4 +1,4 @@
-import { Context, Etl, Source, Destination, declarePrefix, environments, fromCsv, loadRdf, toTriplyDb, uploadPrefixes, when } from '@triplyetl/etl/generic'
+import { Context, Etl, Source, Destination, declarePrefix, environments, fromXlsx, loadRdf, toTriplyDb, uploadPrefixes, when } from '@triplyetl/etl/generic'
 import { addIri, custom, iri, iris, lowercase, pairs, split, triple } from '@triplyetl/etl/ratt'
 // import { logRecord } from '@triplyetl/etl/debug'
 import { bibo, dct, a } from '@triplyetl/etl/vocab'
@@ -48,6 +48,9 @@ const mcal = {
   researchQuestionType: prefix.mcal('researchQuestionType')  
 }
 
+const MCALschema = 'https://docs.google.com/spreadsheets/d/1x1mIYrqK9lCd3E2vzDS9y3Q99tfgmXAu9pieTbdrF7A'
+const contentFeatureTab = Source.url(MCALschema + '/export?gid=1405384607')
+
 const destination = {
   defaultGraph: prefix.graph('mcalentory'),
   account: process.env.USER ?? "odissei",
@@ -76,9 +79,12 @@ export default async function (): Promise<Etl> {
   const rq_quads = await getRdf("https://w3id.org/odissei/cv/researchQuestionType/v0.1/")
   const cf_quads = await getRdf("https://w3id.org/odissei/cv/contentFeature/v0.1/")
 
+  console.log("BLAAA:",contentFeatureTab)
   etl.use(
     // fromCsv(Source.file(['../mcal-cleaning/Data/Mcalentory.csv'])),
-    fromCsv(Source.TriplyDb.asset(destination.account, destination.dataset, {name: 'Mcalentory.csv'})),
+    // fromCsv(Source.TriplyDb.asset(destination.account, destination.dataset, {name: 'Mcalentory.csv'})),
+    fromXlsx(contentFeatureTab),
+    
     // logRecord(),
     addIri({ // Generate IRI for article, maybe use DOI if available?
       prefix: prefix.article,
