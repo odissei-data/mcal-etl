@@ -1,13 +1,13 @@
-import { Etl, Source, declarePrefix, Destination, environments, fromXlsx, toTriplyDb, uploadPrefixes, when } from '@triplyetl/etl/generic'
+import { Etl, Iri, Source, Destination, environments, fromXlsx, toTriplyDb, when } from '@triplyetl/etl/generic'
 import { addIri, iri, pairs, triple } from '@triplyetl/etl/ratt'
 import { logRecord } from '@triplyetl/etl/debug'
 import { a, skos } from '@triplyetl/etl/vocab'
 
 // Declare prefixes.
-const prefix_odissei = declarePrefix('https://w3id.org/odissei/')
-const prefix_cv_base = declarePrefix(prefix_odissei('cv/'))
+const prefix_odissei = Iri('https://w3id.org/odissei/')
+const prefix_cv_base = prefix_odissei.concat('cv/')
 const prefix = {
-  cf: declarePrefix(prefix_cv_base('contentFeature/v0.1/')),
+  cf: prefix_cv_base.concat('contentFeature/v0.1/')
 }
 
 // Declare input sources:
@@ -68,7 +68,6 @@ export default async function (): Promise<Etl> {
     ),
     // publish at TriplyDB instance destination
     toTriplyDb(destination),
-    uploadPrefixes(destination),
   )
   // add static skos:ConceptScheme triples  to destination
   await etl.copySource(conceptSchemeDefinition, Destination.TriplyDb.rdf(destination.account, destination.dataset))

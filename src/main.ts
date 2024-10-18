@@ -1,28 +1,30 @@
-import { Context, Etl, Source, Destination, declarePrefix, environments, fromXlsx, loadRdf, toTriplyDb, uploadPrefixes, when } from '@triplyetl/etl/generic'
+import { Context, Etl, Iri, Source, Destination, environments, fromXlsx, loadRdf, toTriplyDb, when } from '@triplyetl/etl/generic'
 import { addIri, custom, iri, iris, lowercase, pairs, split, triple } from '@triplyetl/etl/ratt'
-// import { logRecord } from '@triplyetl/etl/debug'
 import { bibo, dct, a } from '@triplyetl/etl/vocab'
 import { validate } from '@triplyetl/etl/shacl'
 
-// Declare prefixes.
-const prefix_odissei = declarePrefix('https://w3id.org/odissei/')
-const prefix_base = declarePrefix(prefix_odissei('ns/mcal/'))
-const prefix_cv_base = declarePrefix(prefix_odissei('cv/'))
+// import { logRecord } from '@triplyetl/etl/debug'
+
 
 const contentAnalysisTypeSource  = Source.url('https://raw.githubusercontent.com/odissei-data/vocabularies/main/mcal/ContentAnalysisType.ttl')
 const researchQuestionTypeSource = Source.url('https://raw.githubusercontent.com/odissei-data/vocabularies/refs/heads/main/mcal/ResearchQuestionType.ttl')
 
+// Declare prefixes.
+const prefix_odissei = Iri('https://w3id.org/odissei/')
+const prefix_base = prefix_odissei.concat('ns/mcal/')
+const prefix_cv_base = prefix_odissei.concat('cv/')
+
 const prefix = {
-  orcid: declarePrefix('https://orcid.org/'),
-  issn: declarePrefix('https://portal.issn.org/resource/ISSN/'),
-  journal: declarePrefix(prefix_base('id/j/')),
-  article: declarePrefix(prefix_base('id/a/')),
-  data: declarePrefix(prefix_base('data/')),
-  graph: declarePrefix(prefix_base('graph/')),
-  mcal: declarePrefix(prefix_base('schema/')),
-  cat: declarePrefix(prefix_cv_base('contentAnalysisType/v0.1/')),
-  cf: declarePrefix(prefix_cv_base('contentFeature/v0.1/')),
-  rqt: declarePrefix(prefix_cv_base('researchQuestionType/v0.1/')),
+  orcid: Iri('https://orcid.org/'),
+  issn: Iri('https://portal.issn.org/resource/ISSN/'),
+  journal: prefix_base.concat('id/j/'),
+  article: prefix_base.concat('id/a/'),
+  data: prefix_base.concat('data/'),
+  graph: prefix_base.concat('graph/'),
+  mcal: prefix_base.concat('schema/'),
+  cat: prefix_cv_base.concat('contentAnalysisType/v0.1/'),
+  cf: prefix_cv_base.concat('contentFeature/v0.1/'),
+  rqt: prefix_cv_base.concat('researchQuestionType/v0.1/'),
 }
 
 const mcal = {
@@ -30,29 +32,29 @@ const mcal = {
    * Properties defined by MCAL because we could not 
    * find an awesome property somewhere else...
    */
-  comparativeStudy: prefix.mcal('comparativeStudy'),
-  contentFeatureConcept: prefix.mcal('contentFeatureConcept'),
-  contentFeature: prefix.mcal('contentFeature'),  // link to skos:Concept version of string in contentFeatureConcept
-  contentAnalysisType: prefix.mcal('contentAnalysisType'),
-  contentAnalysisTypeAutomated: prefix.mcal('contentAnalysisTypeAutomated'),
-  dataAvailableType: prefix.mcal('dataAvailableType'),
-  dataAvailableLink: prefix.mcal('dataAvailableLink'),  
-  fair: prefix.mcal('fair'),
-  material: prefix.mcal('material'),
-  openAccess: prefix.mcal('openAccess'),
-  preRegistered: prefix.mcal('preRegistered'),
-  relevantForMCAL: prefix.mcal('relevantForMcal'),
-  reliability: prefix.mcal('reliability'),
-  reliabilityType: prefix.mcal('reliabilityType'),
-  researchQuestion: prefix.mcal('researchQuestion'),
-  researchQuestionType: prefix.mcal('researchQuestionType')  
+  comparativeStudy: iri(prefix.mcal, 'comparativeStudy'),
+  contentFeatureConcept: iri(prefix.mcal, 'contentFeatureConcept'),
+  contentFeature: iri(prefix.mcal, 'contentFeature'),  // link to skos:Concept version of string in contentFeatureConcept
+  contentAnalysisType: iri(prefix.mcal, 'contentAnalysisType'),
+  contentAnalysisTypeAutomated: iri(prefix.mcal, 'contentAnalysisTypeAutomated'),
+  dataAvailableType: iri(prefix.mcal, 'dataAvailableType'),
+  dataAvailableLink: iri(prefix.mcal, 'dataAvailableLink'),  
+  fair: iri(prefix.mcal, 'fair'),
+  material: iri(prefix.mcal, 'material'),
+  openAccess: iri(prefix.mcal, 'openAccess'),
+  preRegistered: iri(prefix.mcal, 'preRegistered'),
+  relevantForMCAL: iri(prefix.mcal, 'relevantForMcal'),
+  reliability: iri(prefix.mcal, 'reliability'),
+  reliabilityType: iri(prefix.mcal, 'reliabilityType'),
+  researchQuestion: iri(prefix.mcal, 'researchQuestion'),
+  researchQuestionType: iri(prefix.mcal, 'researchQuestionType')  
 }
 
-const MCALschema = 'https://docs.google.com/spreadsheets/d/1x1mIYrqK9lCd3E2vzDS9y3Q99tfgmXAu9pieTbdrF7A'
-const contentFeatureTab = Source.url(MCALschema + '/export?gid=1405384607')
+const MCALentory = 'https://docs.google.com/spreadsheets/d/1x1mIYrqK9lCd3E2vzDS9y3Q99tfgmXAu9pieTbdrF7A'
+const MCALentoryTab = Source.url(MCALentory + '/export?gid=1405384607')
 
 const destination = {
-  defaultGraph: prefix.graph('mcalentory'),
+  defaultGraph: prefix.graph.concat('mcalentory'),
   account: process.env.USER ?? "odissei",
   prefixes: prefix, 
   dataset:
@@ -79,11 +81,10 @@ export default async function (): Promise<Etl> {
   const rq_quads = await getRdf("https://w3id.org/odissei/cv/researchQuestionType/v0.1/")
   const cf_quads = await getRdf("https://w3id.org/odissei/cv/contentFeature/v0.1/")
 
-  console.log("BLAAA:",contentFeatureTab)
   etl.use(
     // fromCsv(Source.file(['../mcal-cleaning/Data/Mcalentory.csv'])),
     // fromCsv(Source.TriplyDb.asset(destination.account, destination.dataset, {name: 'Mcalentory.csv'})),
-    fromXlsx(contentFeatureTab),
+    fromXlsx(MCALentoryTab),
     
     // logRecord(),
     addIri({ // Generate IRI for article, maybe use DOI if available?
@@ -389,7 +390,6 @@ export default async function (): Promise<Etl> {
     },
     validate(Source.file('static/model.trig'), {terminateOn:"Violation"}),
     toTriplyDb(destination),
-    uploadPrefixes(destination),
   )
   return etl
 }
