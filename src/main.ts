@@ -1,5 +1,5 @@
 import { Context, Etl, Iri, Source, Destination, environments, fromXlsx, loadRdf, toTriplyDb, when } from '@triplyetl/etl/generic'
-import { addIri, custom, iri, iris, lowercase, pairs, split, triple } from '@triplyetl/etl/ratt'
+import { addIri, custom, iri, iris, lowercase, pairs, split, str, triple } from '@triplyetl/etl/ratt'
 import { bibo, dct, a } from '@triplyetl/etl/vocab'
 import { validate } from '@triplyetl/etl/shacl'
 
@@ -235,7 +235,7 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', mcal.contentFeatureConcept, iris(prefix.cf, '_cfs'))
+      triple('_article', iri(prefix.mcal, str('contentFeatureConcept')), iris(prefix.cf, '_cfs'))
     ),
     when(
       context => context.getString('contentAnalysisType') != 'NA',
@@ -266,7 +266,7 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', mcal.contentAnalysisType, iris(prefix.cat, '_contentAnalysisTypes'))
+      triple('_article', iri(prefix.mcal, str('contentAnalysisType')), iris(prefix.cat, '_contentAnalysisTypes'))
     ), 
     when(
       context => context.getString('rqType') != 'NA',
@@ -293,7 +293,7 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', mcal.researchQuestionType, iris(prefix.rqt, '_rqTypes'))
+      triple('_article', iri(prefix.mcal, str('researchQuestionType')), iris(prefix.rqt, '_rqTypes'))
     ),
     when(
       context => context.isNotEmpty('researchQuestion'),
@@ -368,14 +368,14 @@ export default async function (): Promise<Etl> {
       [dct.date, 'publicationDate'],
       [dct.hasVersion, iri('correspondingArticle')],
       [dct.temporal, 'period'] ,
-      [mcal.relevantForMCAL, 'relevant'],
-      [mcal.comparativeStudy, 'comparativeStudy'],
-      [mcal.reliability, 'reliability'],
-      [mcal.contentAnalysisTypeAutomated, 'contentAnalysisTypeAutomated'],
-      [mcal.contentFeature, 'contentFeatures'],
-      [mcal.fair, 'fair'],
-      [mcal.preRegistered,'preRegistered'],
-      [mcal.openAccess, 'openAccess']
+      [iri(prefix.mcal, str('relevantForMCAL')),'relevant'],
+      [iri(prefix.mcal, str('comparativeStudy')), 'comparativeStudy'],
+      [iri(prefix.mcal, str('reliability')), 'reliability'],
+      [iri(prefix.mcal, str('contentAnalysisTypeAutomated')), 'contentAnalysisTypeAutomated'],
+      [iri(prefix.mcal, str('contentFeature')), 'contentFeatures'],
+      [iri(prefix.mcal, str('fair')), 'fair'],
+      [iri(prefix.mcal, str('preRegistered')),'preRegistered'],
+      [iri(prefix.mcal, str('openAccess')), 'openAccess']
     ),
     pairs('_journal',
       [a, bibo.Journal],
