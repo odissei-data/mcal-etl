@@ -48,7 +48,7 @@ main:
     - !reference [.etl-template, rules]
 
 ### Example stage 1: add another ETL with name "collections"
-collections:
+cv-contentFeature:
   stage: run-etls
   interruptible: true
   allow_failure: false
@@ -58,8 +58,6 @@ collections:
     - !reference [.etl-template, install]
     - !reference [.etl-template, run-etl]
   rules:
-    # Make sure you remove this next line if you want to use this stage:
-    - when: never
     - !reference [.etl-template, rules]
 
 
