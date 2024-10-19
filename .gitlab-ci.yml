@@ -1,119 +1,87 @@
-#################
-##  Templates: ##
-#################
-.generic-template:
-  artifacts:
-    name: "$CI_JOB_NAME-logs"
-    when: always
-    paths:
-      - logs
-
-.etl-template:
-  stage: run-etls
-  script:
-    - yarn install
-    - yarn build
-    - yarn etl --verbose --head $HEAD --timeout "$TIMEOUT" ./lib/$CI_JOB_NAME.js --log-dir logs --data-dir /data/$CI_PROJECT_PATH_SLUG/$CI_JOB_NAME/$CI_COMMIT_REF_NAME
-  rules:
-    - if: $TASK == "run-etls"
-    - if: $TASK == $CI_JOB_NAME
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-
-.informationproducts-template:
-  stage: informationproducts
-  script:
-    - yarn install
-    - yarn build
-  rules:
-    - if: $TASK == "informationproducts"
-    - if: $TASK == $CI_JOB_NAME
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-#####################
-##  END Templates: ##
-#####################
-
 include:
   - project: 'shared/ci-utils'
-    file: '.yarn.yml'
+    file: 'triply-etl.yml'
 
 default: 
   tags: 
     - etl
 
+workflow:
+  name: $PIPELINE_NAME
+
+
 stages:
-  # 1: Install NPM dependencies and create cache:
-  - install
-  # 2: Run all regular ETL's:
+  # 0: Only install, lint and build, gets triggered on push and merge-requests:
+  - preflight
+  # 1: Run all regular ETL's:
   - run-etls
-  # 3: construct Knowledge graph and synchronise services for the KG:
+  # 2: construct Knowledge graph and synchronise services for the KG:
   - create-knowledge-graph
-  # 4: Run IP bases code (e.g. create a Search Graph):
+  # 3: Run IP bases code (e.g. create a Search Graph):
   - informationproducts
-  # 5: optional final stage (e.g. to synchronize services for SG)
+  # 4: optional final stage (e.g. to synchronize services for SG)
   - finalize
 
-image: node:18-bullseye-slim
+image: node:20.9-bullseye-slim
 
-### Stage 1: install NPM dependencies, create cache, validate TS and linting
-install:
-  stage: install
-  cache: !reference [.readWriteYarnCache]
-  script: 
-    - !reference [.installYarnDeps]
-    - yarn install
-    - yarn run util:validateTs
-    - yarn run util:lint
+### Stage 0: Only install, lint and build, gets triggered on push and merge-requests:
+preflight:
+  stage: preflight
+  script:
+    - !reference [.etl-template, install]
+  rules:
+    - !reference [.etl-template, rules-preflight]
 
-
-### Stage 2: run ETL "main"
+### Stage 1: run ETL "main"
 main:
   stage: run-etls
   interruptible: true
-  cache: !reference [.readOnlyYarnCache]
+  # WARNING: by setting 'allow_failure' to 'true' scripts that fail
+  # will not stop the ETL from continuing with other stages/scripts.
+  allow_failure: false
   artifacts:
-    !reference [.generic-template, artifacts]
+    !reference [.etl-template, artifacts]
   script:
-    - !reference [.etl-template, script]
+    - !reference [.etl-template, install]
+    - !reference [.etl-template, run-etl]
   rules:
     - !reference [.etl-template, rules]
 
-### Example stage 2: add another ETL with name "cv-contentFeature"
-cv-contentFeature:
+### Example stage 1: add another ETL with name "collections"
+collections:
   stage: run-etls
   interruptible: true
-  cache: !reference [.readOnlyYarnCache]
+  allow_failure: false
   artifacts:
-    !reference [.generic-template, artifacts]
+    !reference [.etl-template, artifacts]
   script:
-    - !reference [.etl-template, script]
+    - !reference [.etl-template, install]
+    - !reference [.etl-template, run-etl]
   rules:
     # Make sure you remove this next line if you want to use this stage:
-    - when: always
+    - when: never
     - !reference [.etl-template, rules]
 
 
-### Example stage 3: create Knowledge Graph:
+### Example stage 2: create Knowledge Graph:
 create-knowledge-graph:
   stage: create-knowledge-graph
   interruptible: true
-  cache: !reference [.readOnlyYarnCache]
   script:
-    - yarn install
-    - yarn build
-    - yarn etl --verbose ./lib/$CI_JOB_NAME.js --timeout "$TIMEOUT" --log-dir logs --data-dir /data/$CI_PROJECT_PATH_SLUG/$CI_JOB_NAME/$CI_COMMIT_REF_NAME
+    - !reference [.etl-template, install]
+    - !reference [.etl-template, run-etl]
   rules:
     # Make sure you remove this next line if you want to use this stage:
     - when: never
     - if: $TASK == $CI_JOB_NAME
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
-### Example stage 4: informationproduct Search Graph:
+### Example stage 3: informationproduct Search Graph:
 create-search-graph:
-  stage: !reference [.informationproducts-template, stage]
+  stage: informationproducts
   interruptible: true
-  cache: !reference [.readOnlyYarnCache]
   artifacts:
-    !reference [.generic-template, artifacts]
+    !reference [.etl-template, artifacts]
   rules:
     # Make sure you remove this next line if you want to use this stage:
     - when: never
@@ -121,16 +89,15 @@ create-search-graph:
     - if: $TASK == $CI_JOB_NAME
     - if: $CI_PIPELINE_SOURCE == "schedule"
   script:
-    - !reference [.informationproducts-template, script]
-    - yarn etl --verbose ./lib/$CI_JOB_NAME.js --timeout "$TIMEOUT" --log-dir logs --data-dir /data/$CI_PROJECT_PATH_SLUG/$CI_JOB_NAME/$CI_COMMIT_REF_NAME
+    - !reference [.etl-template, install]
+    - !reference [.etl-template, run-etl]
 
-### Example stage 5: synchronise servcices for Search Graph:
+### Example stage 4: synchronise servcices for Search Graph:
 synchronise-services-search-graph:
   stage: finalize
   interruptible: true
-  cache: !reference [.readOnlyYarnCache]
   artifacts:
-    !reference [.generic-template, artifacts]
+    !reference [.etl-template, artifacts]
   rules:
     # Make sure you remove this next line if you want to use this stage:
     - when: never
@@ -138,5 +105,5 @@ synchronise-services-search-graph:
     - if: $TASK == $CI_JOB_NAME
     - if: $CI_PIPELINE_SOURCE == "schedule"
   script:
-    - !reference [.informationproducts-template, script]
-    - yarn etl --verbose ./lib/$CI_JOB_NAME.js --timeout "$TIMEOUT" --log-dir logs --data-dir /data/$CI_PROJECT_PATH_SLUG/$CI_JOB_NAME/$CI_COMMIT_REF_NAME
+    - !reference [.etl-template, install]
+    - !reference [.etl-template, run-etl]
