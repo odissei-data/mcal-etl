@@ -4,13 +4,12 @@
 We assume you have the following software packages installed and available in your command line interface:
 - git
 - node.js (should come with npm and npx)
-- yarn
 
 In order to be able to publish linked data to an online data catalog, TriplyEtl must first be configured.
 This is done with the following steps:
 
 ```sh
-yarn install
+npm install
 ```
 
 ## 1. Create a TriplyDB API Token
