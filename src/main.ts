@@ -9,6 +9,9 @@ import { validate } from '@triplyetl/etl/shacl'
 const contentAnalysisTypeSource  = Source.url('https://raw.githubusercontent.com/odissei-data/vocabularies/main/mcal/ContentAnalysisType.ttl')
 const researchQuestionTypeSource = Source.url('https://raw.githubusercontent.com/odissei-data/vocabularies/refs/heads/main/mcal/ResearchQuestionType.ttl')
 
+const MCALentory = 'https://docs.google.com/spreadsheets/d/1x1mIYrqK9lCd3E2vzDS9y3Q99tfgmXAu9pieTbdrF7A'
+const MCALentoryTab = Source.url(MCALentory + '/export?gid=1405384607')
+
 // Declare prefixes.
 const prefix_odissei = Iri('https://w3id.org/odissei/')
 const prefix_base = prefix_odissei.concat('ns/mcal/')
@@ -50,8 +53,7 @@ const mcal = {
   researchQuestionType: iri(prefix.mcal, 'researchQuestionType')  
 }
 
-const MCALentory = 'https://docs.google.com/spreadsheets/d/1x1mIYrqK9lCd3E2vzDS9y3Q99tfgmXAu9pieTbdrF7A'
-const MCALentoryTab = Source.url(MCALentory + '/export?gid=1405384607')
+
 
 const destination = {
   defaultGraph: prefix.graph.concat('mcalentory'),
@@ -338,15 +340,6 @@ export default async function (): Promise<Etl> {
       context => context.getString('issn') != 'NA',
       triple('_journal', bibo.issn, iri(prefix.issn, 'issn'))
     ),
-    custom.change({
-      key: 'relevant', 
-      type: 'string',
-      change: value => { 
-        switch(value) { 
-          case 'yes': return true;
-          case 'Yes': return true;
-          default: return false
-        }}}), 
     when(
       context=> context.getString('reliabilityType') != 'NA',
       lowercase({
@@ -368,7 +361,6 @@ export default async function (): Promise<Etl> {
       [dct.date, 'publicationDate'],
       [dct.hasVersion, iri('correspondingArticle')],
       [dct.temporal, 'period'] ,
-      [iri(prefix.mcal, str('relevantForMCAL')),'relevant'],
       [iri(prefix.mcal, str('comparativeStudy')), 'comparativeStudy'],
       [iri(prefix.mcal, str('reliability')), 'reliability'],
       [iri(prefix.mcal, str('contentAnalysisTypeAutomated')), 'contentAnalysisTypeAutomated'],
