@@ -2,6 +2,7 @@ import { Context, Etl, Iri, Source, Destination, environments, fromXlsx, loadRdf
 import { addIri, custom, iri, iris, lowercase, pairs, split, str, triple } from '@triplyetl/etl/ratt'
 import { bibo, dct, a } from '@triplyetl/etl/vocab'
 import { validate } from '@triplyetl/etl/shacl'
+import { logRecord } from '@triplyetl/etl/debug'
 
 // import { logRecord } from '@triplyetl/etl/debug'
 
@@ -46,7 +47,6 @@ const mcal = {
   material: iri(prefix.mcal, 'material'),
   openAccess: iri(prefix.mcal, 'openAccess'),
   preRegistered: iri(prefix.mcal, 'preRegistered'),
-  relevantForMCAL: iri(prefix.mcal, 'relevantForMcal'),
   reliability: iri(prefix.mcal, 'reliability'),
   reliabilityType: iri(prefix.mcal, 'reliabilityType'),
   researchQuestion: iri(prefix.mcal, 'researchQuestion'),
@@ -299,7 +299,7 @@ export default async function (): Promise<Etl> {
     ),
     when(
       context => context.isNotEmpty('researchQuestion'),
-      triple('_article', mcal.researchQuestion, 'researchQuestion')
+      triple('_article', iri(prefix.mcal, str('researchQuestion')), 'researchQuestion')
     ),
     when(
       context=> context.getString('material') != 'NA',
@@ -308,7 +308,7 @@ export default async function (): Promise<Etl> {
         separator: ',',
         key: '_materials'
       }),
-      triple('_article', mcal.material, '_materials')
+      triple('_article', iri(prefix.mcal, str('material')), '_materials')
     ),
     when(
       context=> context.getString('countries') != 'NA',
@@ -326,11 +326,11 @@ export default async function (): Promise<Etl> {
         separator: ',',
         key: '_dataAvailableTypes'
       }),
-      triple('_article', mcal.dataAvailableType, '_dataAvailableTypes')
+      triple('_article', iri(prefix.mcal, str('dataAvailableType')), '_dataAvailableTypes')
     ),
     when(
       context=> context.getString('dataAvailableLink') != 'NA',
-      triple('_article', mcal.dataAvailableLink, 'dataAvailableLink')
+      triple('_article', iri(prefix.mcal, str('dataAvailableLink')), 'dataAvailableLink')
     ),
     when(
       context => context.getString('doi') != 'NA',
@@ -351,7 +351,7 @@ export default async function (): Promise<Etl> {
         separator: ',',
         key: '_reliabilityTypes'
       }),
-      triple('_article', mcal.reliabilityType, '_reliabilityTypes')
+      triple('_article', iri(prefix.mcal, str('reliabilityType')), '_reliabilityTypes')
     ),
 
     pairs('_article',
