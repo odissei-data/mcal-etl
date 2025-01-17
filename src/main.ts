@@ -268,7 +268,7 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', iri(prefix.mcal, str('contentAnalysisType')), iris(prefix.cat, '_contentAnalysisTypes'))
+      triple('_article', prefix.mcal.concat('contentAnalysisType'), iris(prefix.cat, '_contentAnalysisTypes'))
     ), 
     when(
       context => context.getString('rqType') != 'NA',
