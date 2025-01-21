@@ -36,21 +36,21 @@ const mcal = {
    * Properties defined by MCAL because we could not 
    * find an awesome property somewhere else...
    */
-  comparativeStudy: iri(prefix.mcal, 'comparativeStudy'),
-  contentFeatureConcept: iri(prefix.mcal, 'contentFeatureConcept'),
-  contentFeature: iri(prefix.mcal, 'contentFeature'),  // link to skos:Concept version of string in contentFeatureConcept
-  contentAnalysisType: iri(prefix.mcal, 'contentAnalysisType'),
-  contentAnalysisTypeAutomated: iri(prefix.mcal, 'contentAnalysisTypeAutomated'),
-  dataAvailableType: iri(prefix.mcal, 'dataAvailableType'),
-  dataAvailableLink: iri(prefix.mcal, 'dataAvailableLink'),  
-  fair: iri(prefix.mcal, 'fair'),
-  material: iri(prefix.mcal, 'material'),
-  openAccess: iri(prefix.mcal, 'openAccess'),
-  preRegistered: iri(prefix.mcal, 'preRegistered'),
-  reliability: iri(prefix.mcal, 'reliability'),
-  reliabilityType: iri(prefix.mcal, 'reliabilityType'),
-  researchQuestion: iri(prefix.mcal, 'researchQuestion'),
-  researchQuestionType: iri(prefix.mcal, 'researchQuestionType')  
+  comparativeStudy: prefix.mcal.concat('comparativeStudy'),
+  contentFeatureConcept: prefix.mcal.concat('contentFeatureConcept'),
+  contentFeature: prefix.mcal.concat('contentFeature'),  // link to skos:Concept version of string in contentFeatureConcept
+  contentAnalysisType: prefix.mcal.concat('contentAnalysisType'),
+  contentAnalysisTypeAutomated: prefix.mcal.concat('contentAnalysisTypeAutomated'),
+  dataAvailableType: prefix.mcal.concat('dataAvailableType'),
+  dataAvailableLink: prefix.mcal.concat('dataAvailableLink'),  
+  fair: prefix.mcal.concat('fair'),
+  material: prefix.mcal.concat('material'),
+  openAccess: prefix.mcal.concat('openAccess'),
+  preRegistered: prefix.mcal.concat('preRegistered'),
+  reliability: prefix.mcal.concat('reliability'),
+  reliabilityType: prefix.mcal.concat('reliabilityType'),
+  researchQuestion: prefix.mcal.concat('researchQuestion'),
+  researchQuestionType: prefix.mcal.concat('researchQuestionType')  
 }
 
 
@@ -237,7 +237,7 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', iri(prefix.mcal, str('contentFeatureConcept')), iris(prefix.cf, '_cfs'))
+      triple('_article', mcal.contentFeatureConcept, iris(prefix.cf, '_cfs'))
     ),
     when(
       context => context.getString('contentAnalysisType') != 'NA',
@@ -268,7 +268,7 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', prefix.mcal.concat('contentAnalysisType'), iris(prefix.cat, '_contentAnalysisTypes'))
+      triple('_article', mcal.contentAnalysisType, iris(prefix.cat, '_contentAnalysisTypes'))
     ), 
     when(
       context => context.getString('rqType') != 'NA',
@@ -295,11 +295,11 @@ export default async function (): Promise<Etl> {
           })
         }
       }),
-      triple('_article', iri(prefix.mcal, str('researchQuestionType')), iris(prefix.rqt, '_rqTypes'))
+      triple('_article', mcal.researchQuestionType, iris(prefix.rqt, '_rqTypes'))
     ),
     when(
       context => context.isNotEmpty('researchQuestion'),
-      triple('_article', iri(prefix.mcal, str('researchQuestion')), 'researchQuestion')
+      triple('_article', mcal.researchQuestion, 'researchQuestion')
     ),
     when(
       context=> context.getString('material') != 'NA',
@@ -308,7 +308,7 @@ export default async function (): Promise<Etl> {
         separator: ',',
         key: '_materials'
       }),
-      triple('_article', iri(prefix.mcal, str('material')), '_materials')
+      triple('_article', mcal.material, '_materials')
     ),
     when(
       context=> context.getString('countries') != 'NA',
@@ -326,11 +326,11 @@ export default async function (): Promise<Etl> {
         separator: ',',
         key: '_dataAvailableTypes'
       }),
-      triple('_article', iri(prefix.mcal, str('dataAvailableType')), '_dataAvailableTypes')
+      triple('_article', mcal.dataAvailableType, '_dataAvailableTypes')
     ),
     when(
       context=> context.getString('dataAvailableLink') != 'NA',
-      triple('_article', iri(prefix.mcal, str('dataAvailableLink')), 'dataAvailableLink')
+      triple('_article', mcal.dataAvailableLink, 'dataAvailableLink')
     ),
     when(
       context => context.getString('doi') != 'NA',
@@ -351,7 +351,7 @@ export default async function (): Promise<Etl> {
         separator: ',',
         key: '_reliabilityTypes'
       }),
-      triple('_article', iri(prefix.mcal, str('reliabilityType')), '_reliabilityTypes')
+      triple('_article', mcal.reliabilityType, '_reliabilityTypes')
     ),
 
     pairs('_article',
@@ -361,13 +361,13 @@ export default async function (): Promise<Etl> {
       [dct.date, 'publicationDate'],
       [dct.hasVersion, iri('correspondingArticle')],
       [dct.temporal, 'period'] ,
-      [iri(prefix.mcal, str('comparativeStudy')), 'comparativeStudy'],
-      [iri(prefix.mcal, str('reliability')), 'reliability'],
-      [iri(prefix.mcal, str('contentAnalysisTypeAutomated')), 'contentAnalysisTypeAutomated'],
-      [iri(prefix.mcal, str('contentFeature')), 'contentFeatures'],
-      [iri(prefix.mcal, str('fair')), 'fair'],
-      [iri(prefix.mcal, str('preRegistered')),'preRegistered'],
-      [iri(prefix.mcal, str('openAccess')), 'openAccess']
+      [mcal.comparativeStudy, 'comparativeStudy'],
+      [mcal.reliability, 'reliability'],
+      [mcal.contentAnalysisTypeAutomated, 'contentAnalysisTypeAutomated'],
+      [mcal.contentFeature, 'contentFeatures'],
+      [mcal.fair, 'fair'],
+      [mcal.preRegistered,'preRegistered'],
+      [mcal.openAccess, 'openAccess']
     ),
     pairs('_journal',
       [a, bibo.Journal],
